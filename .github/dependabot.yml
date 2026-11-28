@@ -1,0 +1,8 @@
+# The workflows use third-party actions. This opens a pull request, for the
+# owner to review, when one has a new version, so they do not go stale.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

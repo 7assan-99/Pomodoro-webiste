@@ -1,0 +1,41 @@
+name: Check the live site
+
+# Prevention is the branch rule. This is the alarm: if the published pages ever stop
+# loading, lose the policy or the contact address, or gain a script, this run fails
+# and GitHub emails the repository owner.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: The published pages are the real ones
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch and check each page
+        env:
+          # Only for testing; normally the site's own GitHub Pages address.
+          SITE_BASE: ${{ vars.SITE_BASE }}
+        run: |
+          set -euo pipefail
+          base="${SITE_BASE:-https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}}"
+          check() {
+            local page="$1"; shift
+            local body
+            body="$(curl -fsSL --max-time 30 --retry 2 "$base/$page")" || { echo "::error::$base/$page did not load"; exit 1; }
+            for marker in "$@"; do
+              grep -qF -- "$marker" <<<"$body" || { echo "::error::$base/$page no longer contains: $marker"; exit 1; }
+            done
+            if grep -qi '<script' <<<"$body"; then
+              echo "::error::$base/$page contains a <script>, and these pages must run no code"; exit 1
+            fi
+            echo "ok: $base/$page"
+          }
+          check ""         "Flowlight"
+          check "privacy/" "hassan1xx9@gmail.com" "Who I am" "Last updated"
+          check "support/" "hassan1xx9@gmail.com"
