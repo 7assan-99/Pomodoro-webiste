@@ -17,6 +17,20 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs')
 CONTACT = 'hassan1xx9@gmail.com'
 
+# Sections a privacy policy needs for the App Store and for data protection law. If an
+# edit drops one, the check fails instead of the page quietly losing it.
+PRIVACY_TOPICS = [
+    'Who I am',
+    'Information that stays on your device',
+    'Information I receive',
+    'Who else handles information',
+    'How long I keep information',
+    'Your choices and rights',
+    'Children',
+    'Changes to this policy',
+    'Contact',
+]
+
 
 class Page(HTMLParser):
     def __init__(self):
@@ -95,6 +109,10 @@ def check(docs=None):
         t = open(privacy, encoding='utf-8').read()
         if not re.search(r'Last updated \d{1,2} \w+ \d{4}', t):
             errors.append('privacy/index.html: needs a "Last updated <date>" line')
+        headings = ' '.join(re.findall(r'<h[23][^>]*>(.*?)</h[23]>', t, flags=re.S))
+        for topic in PRIVACY_TOPICS:
+            if topic not in headings:
+                errors.append(f'privacy/index.html: the section "{topic}" is missing')
     else:
         errors.append('docs/privacy/index.html is missing: the App Store requires a privacy policy page')
     if not os.path.isfile(os.path.join(DOCS, 'support', 'index.html')):

@@ -16,7 +16,8 @@ class SiteCheck(unittest.TestCase):
         self.docs = tempfile.mkdtemp()
         self.write('index.html', PAGE.format(head='<link rel="stylesheet" href="style.css">', body='<a href="privacy/">p</a><a href="support/">s</a>'))
         self.write('style.css', 'body{}')
-        self.write('privacy/index.html', PAGE.format(head='', body=f'Last updated 28 November 2026 {c.CONTACT} <a href="../">home</a>'))
+        sections = ''.join(f'<h2>{topic}</h2>' for topic in c.PRIVACY_TOPICS)
+        self.write('privacy/index.html', PAGE.format(head='', body=f'Last updated 28 November 2026 {c.CONTACT} <a href="../">home</a>{sections}'))
         self.write('support/index.html', PAGE.format(head='', body=f'<a href="mailto:{c.CONTACT}">mail</a>'))
 
     def tearDown(self):
@@ -55,6 +56,11 @@ class SiteCheck(unittest.TestCase):
         errs = self.errors()
         self.assertTrue(any('Last updated' in e for e in errs))
         self.assertTrue(any('contact address' in e for e in errs))
+
+    def test_a_privacy_policy_missing_a_core_section_is_refused(self):
+        sections = ''.join(f'<h2>{topic}</h2>' for topic in c.PRIVACY_TOPICS if topic != 'Children')
+        self.write('privacy/index.html', PAGE.format(head='', body=f'Last updated 28 November 2026 {c.CONTACT}{sections}'))
+        self.assertEqual([e for e in self.errors() if 'missing' in e], ['privacy/index.html: the section "Children" is missing'])
 
     def test_both_app_store_pages_must_exist(self):
         os.remove(os.path.join(self.docs, 'support', 'index.html'))
